@@ -1,0 +1,1659 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Link</title>
+    <!-- 思源黑体、思源宋体字体资源 -->
+    <link rel="stylesheet" href="https://fonts.font.im/css2?family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@400;500;700&display=swap">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#556ee6',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        * {
+            -webkit-tap-highlight-color: transparent;
+        }
+        html, body {
+            height: 100%;
+            overflow: hidden;
+        }
+        .scrollbar-hide::-webkit-scrollbar { display: none; }
+        .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+        .bubble-self { border-bottom-right-radius: 4px; }
+        .bubble-other { border-bottom-left-radius: 4px; }
+        .typing-dot { animation: bounce 1.4s infinite ease-in-out both; }
+        @keyframes bounce {
+            0%, 80%, 100% { transform: scale(0); }
+            40% { transform: scale(1); }
+        }
+        .bottom-nav-item.active svg { stroke: #556ee6; }
+        .bottom-nav-item.active span { color: #556ee6; }
+        .dropdown-menu { transform-origin: top right; }
+        .session-item { position: relative; }
+        .session-action-menu {
+            transform-origin: top right;
+            right: 0 !important;
+        }
+        .chat-plus-menu {
+            transform-origin: bottom left;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 h-screen flex flex-col" id="app-body">
+<!-- 顶部全局导航栏 -->
+<header class="h-14 bg-white shadow flex items-center px-4 shrink-0 justify-between relative z-40">
+    <div class="cursor-pointer flex items-center gap-2" onclick="switchPage('profile')">
+        <img id="top-header-avatar" class="w-10 h-10 rounded-full object-cover border border-gray-200"
+             src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='35' r='18' fill='%23ddd'/%3E%3Cpath d='M50 60 A22 22 0 0 1 72 85 H28 A22 22 0 0 1 50 60' fill='%23ddd'/%3E%3C/svg%3E">
+        <span id="header-user-nick" class="text-sm font-medium hidden sm:block"></span>
+    </div>
+    <div class="relative">
+        <button id="dropdown-trigger" class="p-1.5" onclick="toggleTopDropdown()">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#333" stroke-width="1.8" stroke-linecap="round">
+                <path d="M3 6h18M3 12h18M3 18h18"></path>
+            </svg>
+        </button>
+        <div id="top-dropdown-menu" class="dropdown-menu absolute right-0 top-12 w-36 bg-white shadow-lg rounded-lg hidden overflow-hidden">
+            <button onclick="openAddContactPopup()" class="w-full text-left px-4 py-3 hover:bg-gray-50 text-sm flex items-center gap-2">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#444" stroke-width="1.5">
+                    <path d="M12 5v14M5 12h14"></path>
+                </svg>
+                新建联系人
+            </button>
+        </div>
+    </div>
+</header>
+
+<!-- 主内容区域 -->
+<main class="flex-1 overflow-hidden relative">
+    <div id="page-chat-list" class="h-full overflow-y-auto scrollbar-hide p-4 hidden"></div>
+    <div id="page-contacts" class="h-full overflow-y-auto scrollbar-hide p-4 hidden"></div>
+    <div id="page-profile" class="h-full overflow-y-auto scrollbar-hide bg-gray-100 hidden"></div>
+    <div id="page-chat-window" class="h-full flex flex-col hidden"></div>
+</main>
+
+<!-- 底部导航栏 -->
+<nav class="h-16 bg-white shadow-inner flex shrink-0">
+    <div class="bottom-nav-item flex-1 flex flex-col items-center justify-center cursor-pointer py-2" onclick="switchPage('chat-list')" data-page="chat-list">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#666" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path>
+        </svg>
+        <span class="text-xs mt-1 text-gray-500">消息</span>
+    </div>
+    <div class="bottom-nav-item flex-1 flex flex-col items-center justify-center cursor-pointer py-2" onclick="switchPage('contacts')" data-page="contacts">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#666" stroke-width="1.8" stroke-linecap="round">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 7a4 4 0 1 0 0 8 4 4 0 0 0 0-8z"></path>
+        </svg>
+        <span class="text-xs mt-1 text-gray-500">联系人</span>
+    </div>
+    <div class="bottom-nav-item flex-1 flex flex-col items-center justify-center cursor-pointer py-2" onclick="switchPage('profile')" data-page="profile">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#666" stroke-width="1.8" stroke-linecap="round">
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"></path>
+        </svg>
+        <span class="text-xs mt-1 text-gray-500">我</span>
+    </div>
+</nav>
+
+<!-- 全局会话操作菜单 -->
+<div id="global-session-menu" class="session-action-menu fixed hidden bg-white shadow-lg rounded-lg py-1 z-50 w-28">
+    <button id="btn-top" class="w-full text-left px-4 py-2 text-sm hover:bg-gray-100">置顶</button>
+    <button id="btn-unTop" class="w-full text-left px-4 py-2 text-sm hover:bg-gray-100">取消置顶</button>
+    <button id="btn-delete" class="w-full text-left px-4 py-2 text-sm hover:bg-gray-100 text-red-500">删除会话</button>
+</div>
+
+<!-- 全局弹窗容器 -->
+<!-- 1.新建联系人弹窗 -->
+<div id="popup-add-contact" class="fixed inset-0 bg-black/40 hidden z-50 flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-xl p-5 overflow-y-auto max-h-[85vh] scrollbar-hide">
+        <h3 class="text-lg font-semibold mb-4">新建联系人</h3>
+        <div class="flex justify-center mb-4">
+            <img id="new-contact-avatar" class="w-20 h-20 rounded-full border object-cover"
+                 src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='35' r='18' fill='%23ddd'/%3E%3Cpath d='M50 60 A22 22 0 0 1 72 85 H28 A22 22 0 0 1 50 60' fill='%23ddd'/%3E%3C/svg%3E">
+        </div>
+        <input type="file" accept="image/*" id="upload-new-contact-avatar" class="hidden">
+        <label for="upload-new-contact-avatar" class="block text-center text-sm text-primary mb-4 cursor-pointer">更换头像</label>
+        
+        <label class="text-sm text-gray-600">联系人名称</label>
+        <input id="input-new-contact-name" class="w-full border rounded-lg px-3 py-2 mt-1 mb-4" placeholder="输入昵称">
+        
+        <label class="text-sm text-gray-600">回复延时范围（2秒 ~ 120秒）</label>
+        <div class="flex items-center gap-2 my-2">
+            <input type="number" id="contact-min-delay" min="2" max="120" value="2" class="w-20 border rounded px-2 py-1">
+            <span>~</span>
+            <input type="number" id="contact-max-delay" min="2" max="120" value="30" class="w-20 border rounded px-2 py-1">
+            <span class="text-xs text-gray-400">秒</span>
+        </div>
+
+        <div class="mt-4 pt-4 border-t space-y-2">
+            <label class="flex items-center gap-2">
+                <input type="checkbox" id="contact-auto-reply" checked class="rounded">
+                <span class="text-sm">开启自动回复</span>
+            </label>
+            <label class="flex items-center gap-2">
+                <input type="checkbox" id="contact-read-no-reply" class="rounded">
+                <span class="text-sm">已读不回（不发送回复）</span>
+            </label>
+            <label class="flex items-center gap-2">
+                <input type="checkbox" id="contact-auto-active" class="rounded" onchange="toggleActiveTimeWrap('new')">
+                <span class="text-sm">开启主动消息</span>
+            </label>
+            <div id="new-active-time-wrap" class="hidden pl-6">
+                <label class="text-sm text-gray-600">主动消息间隔（30分钟 ~ 120分钟）</label>
+                <div class="flex items-center gap-2 mt-1">
+                    <input type="number" id="contact-active-min" min="30" max="120" value="30" class="w-20 border rounded px-2 py-1">
+                    <span>~</span>
+                    <input type="number" id="contact-active-max" min="30" max="120" value="120" class="w-20 border rounded px-2 py-1">
+                    <span class="text-xs text-gray-400">分钟</span>
+                </div>
+            </div>
+        </div>
+
+        <label class="text-sm block mt-4">聊天背景颜色</label>
+        <input type="color" id="new-contact-chat-bg" value="#f3f4f6" class="w-full h-10 my-2">
+
+        <label class="text-sm block mt-3">可用字卡组</label>
+        <div id="new-contact-group-select" class="border rounded p-2 max-h-32 overflow-y-auto scrollbar-hide my-2 space-y-1"></div>
+
+        <div class="flex gap-2 mt-6">
+            <button onclick="closeAddContactPopup()" class="flex-1 py-2 border rounded-lg">取消</button>
+            <button onclick="saveNewContact()" class="flex-1 py-2 bg-primary text-white rounded-lg">保存</button>
+        </div>
+    </div>
+</div>
+
+<!-- 2.联系人详情设置弹窗 -->
+<div id="popup-contact-detail" class="fixed inset-0 bg-black/40 hidden z-50 flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-xl p-5 overflow-y-auto max-h-[85vh] scrollbar-hide">
+        <div class="flex justify-center mb-4">
+            <img id="detail-contact-avatar" class="w-24 h-24 rounded-full border object-cover" src="">
+        </div>
+        <input type="file" accept="image/*" id="upload-detail-avatar" class="hidden">
+        <label for="upload-detail-avatar" class="block text-sm text-primary text-center mb-3 cursor-pointer">更换头像</label>
+        
+        <label class="text-sm">联系人名称</label>
+        <input id="input-detail-name" class="w-full border rounded-lg px-3 py-2 mt-1 mb-4">
+        
+        <label class="text-sm">回复延时（2~120秒）</label>
+        <div class="flex gap-2 my-2">
+            <input type="number" id="detail-min-delay" min="2" max="120" class="w-20 border rounded px-2 py-1">
+            <span>~</span>
+            <input type="number" id="detail-max-delay" min="2" max="120" class="w-20 border rounded px-2 py-1">
+            <span class="text-xs text-gray-400">秒</span>
+        </div>
+
+        <div class="mt-4 pt-4 border-t space-y-2">
+            <label class="flex items-center gap-2">
+                <input type="checkbox" id="detail-auto-reply" checked class="rounded">
+                <span class="text-sm">开启自动回复</span>
+            </label>
+            <label class="flex items-center gap-2">
+                <input type="checkbox" id="detail-read-no-reply" class="rounded">
+                <span class="text-sm">已读不回（不发送回复）</span>
+            </label>
+            <label class="flex items-center gap-2">
+                <input type="checkbox" id="detail-auto-active" class="rounded" onchange="toggleActiveTimeWrap('detail')">
+                <span class="text-sm">开启主动消息</span>
+            </label>
+            <div id="detail-active-time-wrap" class="hidden pl-6">
+                <label class="text-sm text-gray-600">主动消息间隔（30分钟 ~ 120分钟）</label>
+                <div class="flex items-center gap-2 mt-1">
+                    <input type="number" id="detail-active-min" min="30" max="120" value="30" class="w-20 border rounded px-2 py-1">
+                    <span>~</span>
+                    <input type="number" id="detail-active-max" min="30" max="120" value="120" class="w-20 border rounded px-2 py-1">
+                    <span class="text-xs text-gray-400">分钟</span>
+                </div>
+            </div>
+        </div>
+
+        <label class="text-sm block mt-4">聊天背景颜色</label>
+        <input type="color" id="detail-chat-bg" class="w-full h-10 my-2">
+        
+        <label class="text-sm block mt-3">可用字卡组</label>
+        <div id="detail-group-select-wrap" class="border rounded p-2 max-h-32 overflow-y-auto scrollbar-hide my-2 space-y-1"></div>
+        
+        <input type="hidden" id="current-edit-contact-id">
+        <div class="grid grid-cols-2 gap-2 mt-5">
+            <button onclick="startChatWithContact()" class="py-2 bg-primary text-white rounded-lg flex items-center justify-center gap-1">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.5"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg>
+                发起聊天
+            </button>
+            <button onclick="saveContactDetail()" class="py-2 bg-gray-700 text-white rounded-lg">保存设置</button>
+            <button onclick="deleteThisContact()" class="py-2 bg-red-500 text-white rounded-lg col-span-2">删除联系人</button>
+            <button onclick="closeContactDetailPopup()" class="py-2 border rounded-lg col-span-2">关闭</button>
+        </div>
+    </div>
+</div>
+
+<!-- 3. 个人信息编辑弹窗 -->
+<div id="popup-profile-edit" class="fixed inset-0 bg-black/40 hidden z-50 flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-xl p-5 overflow-y-auto max-h-[85vh] scrollbar-hide">
+        <h3 class="text-lg font-semibold mb-4">个人信息</h3>
+        <div class="flex flex-col items-center">
+            <img id="edit-profile-avatar" class="w-28 h-28 rounded-full object-cover border mb-3" src="">
+            <input type="file" accept="image/*" id="upload-edit-profile-avatar" class="hidden">
+            <label for="upload-edit-profile-avatar" class="text-sm text-primary cursor-pointer">更换头像</label>
+            <div class="w-full mt-4">
+                <label class="text-sm text-gray-600">昵称</label>
+                <input id="input-edit-profile-nick" class="w-full border rounded-lg px-3 py-2 mt-1">
+                <button onclick="saveProfileEdit()" class="mt-3 w-full py-2 bg-primary text-white rounded-lg">保存</button>
+                <button onclick="closeProfileEditPopup()" class="mt-2 w-full py-2 border rounded-lg">取消</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 4. 字卡&表情包管理弹窗 -->
+<div id="popup-word-cards" class="fixed inset-0 bg-black/40 hidden z-50 flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-xl p-5 overflow-y-auto max-h-[85vh] scrollbar-hide">
+        <div class="flex items-center justify-between mb-4">
+            <h3 class="text-lg font-semibold">素材管理</h3>
+            <button onclick="closeWordCardsPopup()" class="text-gray-500 text-sm">关闭</button>
+        </div>
+        <!-- 标签切换 -->
+        <div class="flex border-b mb-4">
+            <button id="tab-word-cards" class="flex-1 py-2 text-sm font-medium text-primary border-b-2 border-primary" onclick="switchCardTab('word')">字卡库</button>
+            <button id="tab-emoji" class="flex-1 py-2 text-sm text-gray-500" onclick="switchCardTab('emoji')">表情包库</button>
+        </div>
+        <!-- 字卡库面板 -->
+        <div id="panel-word-cards" class="space-y-3">
+            <input id="card-search-input" class="w-full border rounded-lg px-3 py-2 text-sm" placeholder="搜索字卡..." oninput="filterWordCards()">
+            <div class="flex gap-2 items-center">
+                <select id="card-group-select" class="flex-1 border rounded-lg px-2 py-2 text-sm" onchange="filterWordCards()">
+                    <option value="all">全部分组</option>
+                </select>
+                <button onclick="createNewGroup()" class="text-sm text-primary px-2 whitespace-nowrap">新建分组</button>
+            </div>
+            <div class="border rounded-lg p-3 bg-gray-50">
+                <p class="text-xs text-gray-500 mb-2">批量添加（每行一个字卡，自动去重）</p>
+                <textarea id="batch-word-input" class="w-full border rounded-lg px-2 py-2 text-sm h-20 resize-none" placeholder="每行输入一个词条..."></textarea>
+                <button onclick="batchAddWordCards()" class="mt-2 w-full py-1.5 bg-primary text-white rounded-lg text-sm">批量添加</button>
+            </div>
+
+            <!-- 批量操作栏 -->
+            <div id="batch-action-bar" class="hidden flex items-center justify-between bg-gray-100 rounded-lg px-3 py-2">
+                <label class="flex items-center gap-2 text-sm">
+                    <input type="checkbox" id="select-all-cards" onchange="toggleSelectAll()">
+                    <span>全选</span>
+                </label>
+                <div class="flex gap-2">
+                    <button onclick="batchMoveGroup()" class="text-sm text-primary">移动分组</button>
+                    <button onclick="batchDeleteCards()" class="text-sm text-red-500">删除</button>
+                </div>
+            </div>
+
+            <div class="max-h-60 overflow-y-auto scrollbar-hide space-y-1" id="word-cards-list"></div>
+        </div>
+        <!-- 表情包库面板 -->
+        <div id="panel-emoji" class="hidden space-y-3">
+            <input type="file" accept="image/*" id="popup-upload-emoji" multiple class="hidden">
+            <label for="popup-upload-emoji" class="block w-full text-center py-2 bg-gray-100 rounded-lg cursor-pointer text-sm">批量上传表情包图片</label>
+            <div class="grid grid-cols-5 gap-2 max-h-80 overflow-y-auto scrollbar-hide border p-2 rounded-lg" id="emoji-library"></div>
+        </div>
+    </div>
+</div>
+
+<!-- 5. 个性化设置弹窗 -->
+<div id="popup-personalize" class="fixed inset-0 bg-black/40 hidden z-50 flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-xl p-5 overflow-y-auto max-h-[85vh] scrollbar-hide">
+        <div class="flex items-center justify-between mb-4">
+            <h3 class="text-lg font-semibold">页面个性化</h3>
+            <button onclick="closePersonalizePopup()" class="text-gray-500 text-sm">关闭</button>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+            <div>
+                <label class="text-sm">主题色</label>
+                <input type="color" id="personalize-color-theme" class="w-full h-10 mt-1">
+            </div>
+            <div>
+                <label class="text-sm">气泡样式</label>
+                <select id="personalize-bubble-style" class="w-full border rounded-lg px-2 py-2 mt-1">
+                    <option value="round">大圆角</option>
+                    <option value="mid">中等圆角</option>
+                    <option value="sharp">直角</option>
+                </select>
+            </div>
+            <div>
+                <label class="text-sm">页面背景</label>
+                <input type="color" id="personalize-color-bg" class="w-full h-10 mt-1">
+            </div>
+            <div>
+                <label class="text-sm">文字颜色</label>
+                <input type="color" id="personalize-color-text" class="w-full h-10 mt-1">
+            </div>
+            <div class="col-span-2">
+                <label class="text-sm">页面字体</label>
+                <select id="personalize-font-select" class="w-full border rounded-lg px-2 py-2 mt-1">
+                    <option value="system">系统默认</option>
+                    <option value="noto-sans">思源黑体</option>
+                    <option value="noto-serif">思源宋体</option>
+                </select>
+            </div>
+        </div>
+        <button onclick="saveThemeFromPersonalize()" class="mt-4 w-full py-2 bg-primary text-white rounded-lg">应用并保存</button>
+    </div>
+</div>
+
+<!-- 6. 系统设置弹窗 -->
+<div id="popup-settings" class="fixed inset-0 bg-black/40 hidden z-50 flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-xl p-5 overflow-y-auto max-h-[85vh] scrollbar-hide">
+        <div class="flex items-center justify-between mb-4">
+            <h3 class="text-lg font-semibold">设置</h3>
+            <button onclick="closeSettingsPopup()" class="text-gray-500 text-sm">关闭</button>
+        </div>
+        
+        <!-- 个人信息板块 -->
+        <div class="mb-5">
+            <h4 class="font-medium text-sm text-gray-600 mb-2">个人信息</h4>
+            <div class="bg-gray-50 rounded-lg p-3 flex items-center justify-between cursor-pointer active:bg-gray-100" onclick="closeSettingsPopup();openProfileEditPopup()">
+                <span class="text-sm">修改头像和昵称</span>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#aaa" stroke-width="1.5">
+                    <path d="M9 18l6-6-6-6"></path>
+                </svg>
+            </div>
+        </div>
+
+        <!-- 页面个性化板块 -->
+        <div class="mb-5">
+            <h4 class="font-medium text-sm text-gray-600 mb-2">页面个性化</h4>
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="text-sm">主题色</label>
+                    <input type="color" id="setting-color-theme" class="w-full h-10 mt-1">
+                </div>
+                <div>
+                    <label class="text-sm">气泡样式</label>
+                    <select id="setting-bubble-style" class="w-full border rounded-lg px-2 py-2 mt-1">
+                        <option value="round">大圆角</option>
+                        <option value="mid">中等圆角</option>
+                        <option value="sharp">直角</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="text-sm">页面背景</label>
+                    <input type="color" id="setting-color-bg" class="w-full h-10 mt-1">
+                </div>
+                <div>
+                    <label class="text-sm">文字颜色</label>
+                    <input type="color" id="setting-color-text" class="w-full h-10 mt-1">
+                </div>
+                <div class="col-span-2">
+                    <label class="text-sm">页面字体</label>
+                    <select id="setting-font-select" class="w-full border rounded-lg px-2 py-2 mt-1">
+                        <option value="system">系统默认</option>
+                        <option value="noto-sans">思源黑体</option>
+                        <option value="noto-serif">思源宋体</option>
+                    </select>
+                </div>
+            </div>
+            <button onclick="saveThemeFromSettings()" class="mt-3 w-full py-2 bg-primary text-white rounded-lg">应用并保存主题</button>
+        </div>
+        
+        <!-- 数据备份板块 -->
+        <div>
+            <h4 class="font-medium text-sm text-gray-600 mb-2">数据备份</h4>
+            <div class="grid grid-cols-2 gap-3">
+                <button onclick="exportAllData()" class="py-2 bg-green-600 text-white rounded-lg">导出全部数据</button>
+                <label class="py-2 bg-blue-600 text-white rounded-lg text-center block cursor-pointer">
+                    导入备份
+                    <input type="file" accept=".json" id="setting-import-data" class="hidden">
+                </label>
+            </div>
+            <p class="text-xs text-gray-500 mt-2">包含聊天记录、联系人、字卡、设置</p>
+        </div>
+    </div>
+</div>
+
+<!-- 聊天窗口内字卡表情面板 -->
+<div id="card-panel" class="fixed bottom-16 left-0 right-0 bg-white border-t p-3 hidden z-30 max-h-40 overflow-y-auto scrollbar-hide grid grid-cols-8 gap-2"></div>
+
+<script>
+// ========== IndexedDB 本地数据库 ==========
+const DB_NAME = "personalChatDB";
+let db;
+const storeNames = ["userInfo", "wordCards", "contacts", "sessions", "messages", "theme"];
+let activeMessageTimer = null;
+let selectedCardIds = new Set(); // 批量选中的字卡ID
+
+function initDB() {
+    return new Promise((res, rej) => {
+        const req = indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = e => {
+            db = e.target.result;
+            storeNames.forEach(name => {
+                if (!db.objectStoreNames.contains(name)) {
+                    db.createObjectStore(name, {keyPath: "id", autoIncrement: true});
+                }
+            })
+        }
+        req.onsuccess = e => { db = e.target.result; res(); }
+        req.onerror = e => rej(e);
+    })
+}
+function dbAdd(store, data) {
+    return new Promise(r => {
+        const t = db.transaction(store, "readwrite");
+        t.objectStore(store).add(data).onsuccess = e => r(e.target.result);
+    })
+}
+function dbPut(store, data) {
+    return new Promise(r => {
+        const t = db.transaction(store, "readwrite");
+        t.objectStore(store).put(data).onsuccess = e => r(e.target.result);
+    })
+}
+function dbGetAll(store) {
+    return new Promise(r => {
+        const t = db.transaction(store);
+        const arr = [];
+        t.objectStore(store).openCursor().onsuccess = e => {
+            const c = e.target.result;
+            if (c) {
+                arr.push(c.value);
+                c.continue();
+            } else r(arr);
+        }
+    })
+}
+function dbDel(store, id) {
+    return new Promise(r => {
+        const t = db.transaction(store, "readwrite");
+        t.objectStore(store).delete(id).onsuccess = r;
+    })
+}
+function dbClear(store) {
+    return new Promise(r => {
+        const t = db.transaction(store, "readwrite");
+        t.objectStore(store).clear().onsuccess = r;
+    })
+}
+
+// ========== 全局状态 ==========
+let currentPage = "chat-list";
+let currentSession = null;
+let tempContactAvatar = "";
+let tempDetailAvatar = "";
+let activeOperateSessionId = null;
+let appData = {
+    userInfo: {nick: "我的昵称", avatar: ""},
+    wordCards: [],
+    contacts: [],
+    sessions: [],
+    messages: [],
+    theme: {primary: "#556ee6", bg: "#f3f4f6", text: "#111", bubble: "mid", font: "system"}
+};
+
+// 顶部下拉菜单开关
+function toggleTopDropdown() {
+    const menu = document.getElementById("top-dropdown-menu");
+    menu.classList.toggle("hidden");
+}
+document.addEventListener("click", e => {
+    const trigger = document.getElementById("dropdown-trigger");
+    const menu = document.getElementById("top-dropdown-menu");
+    if (!trigger.contains(e.target) && !menu.contains(e.target)) {
+        menu.classList.add("hidden");
+    }
+    const sessionMenu = document.getElementById("global-session-menu");
+    if(!sessionMenu.contains(e.target)){
+        sessionMenu.classList.add("hidden");
+        activeOperateSessionId = null;
+    }
+    const plusMenu = document.getElementById("chat-plus-menu");
+    if(plusMenu && !plusMenu.contains(e.target) && !e.target.closest('#chat-plus-btn')){
+        plusMenu.classList.add("hidden");
+    }
+})
+
+// 页面切换 + 底部导航高亮
+function switchPage(target) {
+    currentPage = target;
+    document.querySelectorAll("main > div[id^='page-']").forEach(el => el.classList.add("hidden"));
+    document.getElementById(`page-${target}`).classList.remove("hidden");
+    document.querySelectorAll(".bottom-nav-item").forEach(item => {
+        const page = item.getAttribute("data-page");
+        if (page === target) item.classList.add("active");
+        else item.classList.remove("active");
+    })
+    if (activeMessageTimer) {
+        clearTimeout(activeMessageTimer);
+        activeMessageTimer = null;
+    }
+    if (target === "profile") renderProfile();
+    if (target === "contacts") renderContactListPage();
+    if (target === "chat-list") renderSessionListPage();
+    document.getElementById("card-panel").classList.add("hidden");
+}
+
+// 初始化加载数据
+async function loadAllData() {
+    await initDB();
+    const user = await dbGetAll("userInfo");
+    const cards = await dbGetAll("wordCards");
+    const cts = await dbGetAll("contacts");
+    const ses = await dbGetAll("sessions");
+    const msgs = await dbGetAll("messages");
+    const thm = await dbGetAll("theme");
+    if (user.length) appData.userInfo = user[0];
+    if (cards.length) {
+        appData.wordCards = cards.map(c => ({group: "默认分组", ...c}));
+    }
+    if (cts.length) {
+        appData.contacts = cts.map(ct => ({
+            autoReplyEnabled: true,
+            autoActive: false,
+            activeMin: 30,
+            activeMax: 120,
+            readNoReply: false,
+            useGroups: [],
+            ...ct
+        }));
+    }
+    if (ses.length) appData.sessions = ses;
+    if (msgs.length) appData.messages = msgs;
+    if (thm.length) {
+        appData.theme = thm[0];
+        if (!appData.theme.font) appData.theme.font = "system";
+    }
+    applyTheme();
+    renderHeaderUser();
+    bindSessionMenuEvent();
+    switchPage("chat-list");
+}
+
+// 绑定会话操作菜单按钮事件
+function bindSessionMenuEvent(){
+    const menu = document.getElementById("global-session-menu");
+    document.getElementById("btn-top").onclick = async () => {
+        if(!activeOperateSessionId) return;
+        const ses = appData.sessions.find(s=>s.id === activeOperateSessionId);
+        if(ses){
+            ses.isTop = true;
+            await dbPut("sessions", ses);
+            appData.sessions = await dbGetAll("sessions");
+        }
+        menu.classList.add("hidden");
+        renderSessionListPage();
+    };
+    document.getElementById("btn-unTop").onclick = async () => {
+        if(!activeOperateSessionId) return;
+        const ses = appData.sessions.find(s=>s.id === activeOperateSessionId);
+        if(ses){
+            ses.isTop = false;
+            await dbPut("sessions", ses);
+            appData.sessions = await dbGetAll("sessions");
+        }
+        menu.classList.add("hidden");
+        renderSessionListPage();
+    };
+    document.getElementById("btn-delete").onclick = async () => {
+        if(!activeOperateSessionId) return;
+        if(!confirm("确定删除该会话？")){
+            menu.classList.add("hidden");
+            return;
+        }
+        await dbDel("sessions", activeOperateSessionId);
+        appData.sessions = await dbGetAll("sessions");
+        menu.classList.add("hidden");
+        renderSessionListPage();
+    };
+}
+
+// 打开会话操作菜单
+function openSessionMenu(e, sid){
+    e.stopPropagation();
+    activeOperateSessionId = sid;
+    const menu = document.getElementById("global-session-menu");
+    const rect = e.currentTarget.getBoundingClientRect();
+    menu.style.top = (rect.bottom + 4) + "px";
+    menu.style.left = "auto";
+    menu.style.right = (window.innerWidth - rect.right) + "px";
+    menu.classList.remove("hidden");
+}
+
+// 顶部头部用户信息渲染
+function renderHeaderUser() {
+    const u = appData.userInfo;
+    document.getElementById("header-user-nick").innerText = u.nick;
+    const defaultAvatar = document.getElementById("top-header-avatar").src;
+    document.getElementById("top-header-avatar").src = u.avatar || defaultAvatar;
+}
+
+// 全局主题渲染
+function applyTheme() {
+    const t = appData.theme;
+    document.getElementById("app-body").style.backgroundColor = t.bg;
+    document.getElementById("app-body").style.color = t.text;
+    document.documentElement.style.setProperty("--tw-color-primary", t.primary);
+    
+    const fontMap = {
+        "system": "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+        "noto-sans": "'Noto Sans SC', system-ui, -apple-system, sans-serif",
+        "noto-serif": "'Noto Serif SC', system-ui, -apple-system, serif"
+    };
+    document.body.style.fontFamily = fontMap[t.font] || fontMap.system;
+}
+
+// ===================== 个人主页（微信风格） =====================
+function renderProfile() {
+    const wrap = document.getElementById("page-profile");
+    const u = appData.userInfo;
+    const defaultAvatar = document.getElementById("top-header-avatar").src;
+    
+    wrap.innerHTML = `
+    <div class="pb-6">
+        <div class="bg-white px-4 py-5 flex items-center gap-4 cursor-pointer active:bg-gray-50" onclick="openProfileEditPopup()">
+            <img class="w-16 h-16 rounded-full object-cover border border-gray-200" src="${u.avatar || defaultAvatar}">
+            <div class="flex-1">
+                <div class="text-xl font-medium">${u.nick}</div>
+            </div>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#aaa" stroke-width="1.5">
+                <path d="M9 18l6-6-6-6"></path>
+            </svg>
+        </div>
+
+        <div class="h-3 bg-gray-100"></div>
+
+        <div class="bg-white">
+            <div class="px-4 py-3.5 flex items-center gap-3 border-b border-gray-100 cursor-pointer active:bg-gray-50" onclick="openWordCardsPopup()">
+                <div class="w-7 h-7 flex items-center justify-center text-yellow-500">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                        <path d="M4 7h16M4 12h16M4 17h10"></path>
+                    </svg>
+                </div>
+                <span class="flex-1">字卡库</span>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#aaa" stroke-width="1.5">
+                    <path d="M9 18l6-6-6-6"></path>
+                </svg>
+            </div>
+
+            <div class="px-4 py-3.5 flex items-center gap-3 border-b border-gray-100 cursor-pointer active:bg-gray-50" onclick="openPersonalizePopup()">
+                <div class="w-7 h-7 flex items-center justify-center text-sky-400">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M16 3h5v5M4 20h4L20 8l-5-5L8 16v4z"></path>
+                        <rect x="3" y="3" width="18" height="18" rx="1"></rect>
+                    </svg>
+                </div>
+                <span class="flex-1">个性化</span>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#aaa" stroke-width="1.5">
+                    <path d="M9 18l6-6-6-6"></path>
+                </svg>
+            </div>
+
+            <div class="px-4 py-3.5 flex items-center gap-3 cursor-pointer active:bg-gray-50" onclick="openSettingsPopup()">
+                <div class="w-7 h-7 flex items-center justify-center text-blue-500">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                        <circle cx="12" cy="12" r="3"></circle>
+                        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+                    </svg>
+                </div>
+                <span class="flex-1">设置</span>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#aaa" stroke-width="1.5">
+                    <path d="M9 18l6-6-6-6"></path>
+                </svg>
+            </div>
+        </div>
+    </div>
+    `;
+}
+
+// ---------- 个人信息编辑弹窗 ----------
+function openProfileEditPopup() {
+    const u = appData.userInfo;
+    const defaultAvatar = document.getElementById("top-header-avatar").src;
+    document.getElementById("edit-profile-avatar").src = u.avatar || defaultAvatar;
+    document.getElementById("input-edit-profile-nick").value = u.nick;
+    document.getElementById("popup-profile-edit").classList.remove("hidden");
+    bindProfileEditEvents();
+}
+
+function closeProfileEditPopup() {
+    document.getElementById("popup-profile-edit").classList.add("hidden");
+}
+
+function bindProfileEditEvents() {
+    document.getElementById("upload-edit-profile-avatar").onchange = e => {
+        const f = e.target.files[0];
+        if (!f) return;
+        const r = new FileReader();
+        r.onload = ev => {
+            appData.userInfo.avatar = ev.target.result;
+            document.getElementById("edit-profile-avatar").src = ev.target.result;
+        }
+        r.readAsDataURL(f);
+    }
+}
+
+async function saveProfileEdit() {
+    appData.userInfo.nick = document.getElementById("input-edit-profile-nick").value.trim();
+    await dbClear("userInfo");
+    await dbAdd("userInfo", appData.userInfo);
+    renderHeaderUser();
+    renderProfile();
+    closeProfileEditPopup();
+    alert("信息已保存");
+}
+
+// ---------- 字卡&表情包管理弹窗 ----------
+function openWordCardsPopup() {
+    selectedCardIds.clear();
+    document.getElementById("popup-word-cards").classList.remove("hidden");
+    switchCardTab('word');
+    renderGroupSelect();
+    filterWordCards();
+    renderEmojiLibrary();
+    bindWordCardsPopupEvents();
+    updateBatchActionBar();
+}
+
+function closeWordCardsPopup() {
+    document.getElementById("popup-word-cards").classList.add("hidden");
+}
+
+function switchCardTab(tab) {
+    const wordTab = document.getElementById("tab-word-cards");
+    const emojiTab = document.getElementById("tab-emoji");
+    const wordPanel = document.getElementById("panel-word-cards");
+    const emojiPanel = document.getElementById("panel-emoji");
+    
+    if (tab === 'word') {
+        wordTab.classList.add('text-primary', 'border-b-2', 'border-primary');
+        wordTab.classList.remove('text-gray-500');
+        emojiTab.classList.remove('text-primary', 'border-b-2', 'border-primary');
+        emojiTab.classList.add('text-gray-500');
+        wordPanel.classList.remove('hidden');
+        emojiPanel.classList.add('hidden');
+    } else {
+        emojiTab.classList.add('text-primary', 'border-b-2', 'border-primary');
+        emojiTab.classList.remove('text-gray-500');
+        wordTab.classList.remove('text-primary', 'border-b-2', 'border-primary');
+        wordTab.classList.add('text-gray-500');
+        emojiPanel.classList.remove('hidden');
+        wordPanel.classList.add('hidden');
+    }
+}
+
+function renderGroupSelect() {
+    const select = document.getElementById("card-group-select");
+    const groups = [...new Set(appData.wordCards.filter(c => c.type === 'text').map(c => c.group))];
+    if (!groups.includes("默认分组")) groups.unshift("默认分组");
+    select.innerHTML = '<option value="all">全部分组</option>';
+    groups.forEach(g => {
+        select.innerHTML += `<option value="${g}">${g}</option>`;
+    });
+}
+
+function createNewGroup() {
+    const name = prompt("请输入分组名称");
+    if (!name || !name.trim()) return;
+    const groups = [...new Set(appData.wordCards.filter(c => c.type === 'text').map(c => c.group))];
+    if (groups.includes(name.trim())) {
+        alert("分组已存在");
+        return;
+    }
+    renderGroupSelect();
+    alert("分组创建成功");
+}
+
+function filterWordCards() {
+    const keyword = document.getElementById("card-search-input").value.trim().toLowerCase();
+    const group = document.getElementById("card-group-select").value;
+    const list = document.getElementById("word-cards-list");
+    let cards = appData.wordCards.filter(c => c.type === 'text');
+    
+    if (group !== 'all') {
+        cards = cards.filter(c => c.group === group);
+    }
+    if (keyword) {
+        cards = cards.filter(c => c.content.toLowerCase().includes(keyword));
+    }
+
+    const groups = [...new Set(appData.wordCards.filter(c => c.type === 'text').map(c => c.group))];
+    
+    list.innerHTML = "";
+    cards.forEach((item) => {
+        const realIdx = appData.wordCards.findIndex(c => c.id === item.id);
+        const checked = selectedCardIds.has(item.id) ? 'checked' : '';
+        const div = document.createElement("div");
+        div.className = "flex items-center gap-2 p-2 border rounded bg-white";
+        div.innerHTML = `
+            <input type="checkbox" ${checked} onchange="toggleCardSelect(${item.id})" class="shrink-0">
+            <span class="flex-1 text-sm truncate">${item.content}</span>
+            <span class="text-xs text-gray-400 shrink-0">${item.group}</span>
+            <button onclick="delSingleCard(${realIdx})" class="text-red-400 text-xs whitespace-nowrap">删除</button>
+        `;
+        list.appendChild(div);
+    });
+
+    if (cards.length === 0) {
+        list.innerHTML = '<div class="text-center text-gray-400 text-sm py-4">暂无字卡</div>';
+    }
+    updateBatchActionBar();
+}
+
+function toggleCardSelect(id) {
+    if (selectedCardIds.has(id)) {
+        selectedCardIds.delete(id);
+    } else {
+        selectedCardIds.add(id);
+    }
+    updateBatchActionBar();
+}
+
+function toggleSelectAll() {
+    const keyword = document.getElementById("card-search-input").value.trim().toLowerCase();
+    const group = document.getElementById("card-group-select").value;
+    let cards = appData.wordCards.filter(c => c.type === 'text');
+    if (group !== 'all') cards = cards.filter(c => c.group === group);
+    if (keyword) cards = cards.filter(c => c.content.toLowerCase().includes(keyword));
+
+    const allChecked = document.getElementById("select-all-cards").checked;
+    if (allChecked) {
+        cards.forEach(c => selectedCardIds.add(c.id));
+    } else {
+        cards.forEach(c => selectedCardIds.delete(c.id));
+    }
+    filterWordCards();
+}
+
+function updateBatchActionBar() {
+    const bar = document.getElementById("batch-action-bar");
+    if (selectedCardIds.size > 0) {
+        bar.classList.remove("hidden");
+    } else {
+        bar.classList.add("hidden");
+    }
+}
+
+async function batchMoveGroup() {
+    if (selectedCardIds.size === 0) return;
+    const groups = [...new Set(appData.wordCards.filter(c => c.type === 'text').map(c => c.group))];
+    const target = prompt(`请输入目标分组名\n现有分组：${groups.join('、')}`);
+    if (!target || !target.trim()) return;
+    
+    for (let id of selectedCardIds) {
+        const card = appData.wordCards.find(c => c.id === id);
+        if (card) {
+            card.group = target.trim();
+            await dbPut("wordCards", card);
+        }
+    }
+    appData.wordCards = await dbGetAll("wordCards");
+    appData.wordCards = appData.wordCards.map(c => ({group: "默认分组", ...c}));
+    selectedCardIds.clear();
+    renderGroupSelect();
+    filterWordCards();
+    alert("移动成功");
+}
+
+async function batchDeleteCards() {
+    if (selectedCardIds.size === 0) return;
+    if (!confirm(`确定删除选中的 ${selectedCardIds.size} 个字卡？`)) return;
+    
+    for (let id of selectedCardIds) {
+        await dbDel("wordCards", id);
+    }
+    appData.wordCards = await dbGetAll("wordCards");
+    appData.wordCards = appData.wordCards.map(c => ({group: "默认分组", ...c}));
+    selectedCardIds.clear();
+    renderGroupSelect();
+    filterWordCards();
+}
+
+async function delSingleCard(idx) {
+    const id = appData.wordCards[idx].id;
+    if (!confirm("确定删除该字卡？")) return;
+    await dbDel("wordCards", id);
+    selectedCardIds.delete(id);
+    appData.wordCards = await dbGetAll("wordCards");
+    appData.wordCards = appData.wordCards.map(c => ({group: "默认分组", ...c}));
+    renderGroupSelect();
+    filterWordCards();
+}
+
+async function batchAddWordCards() {
+    const input = document.getElementById("batch-word-input").value.trim();
+    if (!input) return alert("请输入内容");
+    const lines = input.split('\n').map(l => l.trim()).filter(l => l);
+    const existTexts = new Set(appData.wordCards.filter(c => c.type === 'text').map(c => c.content));
+    let addCount = 0;
+    const currentGroup = document.getElementById("card-group-select").value === 'all' 
+        ? "默认分组" 
+        : document.getElementById("card-group-select").value;
+
+    for (let line of lines) {
+        if (!existTexts.has(line)) {
+            await dbAdd("wordCards", {type: "text", content: line, group: currentGroup});
+            existTexts.add(line);
+            addCount++;
+        }
+    }
+
+    appData.wordCards = await dbGetAll("wordCards");
+    appData.wordCards = appData.wordCards.map(c => ({group: "默认分组", ...c}));
+    document.getElementById("batch-word-input").value = "";
+    renderGroupSelect();
+    filterWordCards();
+    alert(`成功添加 ${addCount} 个字卡，已自动剔除重复内容`);
+}
+
+function renderEmojiLibrary() {
+    const box = document.getElementById("emoji-library");
+    const emojis = appData.wordCards.filter(c => c.type === 'img');
+    box.innerHTML = "";
+    emojis.forEach((item) => {
+        const realIdx = appData.wordCards.findIndex(c => c.id === item.id);
+        const div = document.createElement("div");
+        div.className = "relative border p-1 rounded h-14 flex items-center justify-center";
+        div.innerHTML = `
+            <img src="${item.content}" class="max-w-full max-h-full object-contain">
+            <button onclick="delSingleCard(${realIdx})" class="absolute -top-1 -right-1 bg-red-400 text-white w-4 h-4 rounded-full text-xs">×</button>
+        `;
+        box.appendChild(div);
+    });
+    if (emojis.length === 0) {
+        box.innerHTML = '<div class="col-span-5 text-center text-gray-400 text-sm py-4">暂无表情包</div>';
+    }
+}
+
+function bindWordCardsPopupEvents() {
+    document.getElementById("popup-upload-emoji").onchange = async e => {
+        const files = e.target.files;
+        for (let f of files) {
+            await new Promise(res => {
+                const r = new FileReader();
+                r.onload = ev => {
+                    dbAdd("wordCards", {type: "img", content: ev.target.result, group: "表情包"}).then(res);
+                }
+                r.readAsDataURL(f);
+            })
+        }
+        appData.wordCards = await dbGetAll("wordCards");
+        appData.wordCards = appData.wordCards.map(c => ({group: "默认分组", ...c}));
+        renderEmojiLibrary();
+    }
+}
+
+// ---------- 个性化设置弹窗 ----------
+function openPersonalizePopup() {
+    const t = appData.theme;
+    document.getElementById("personalize-color-theme").value = t.primary;
+    document.getElementById("personalize-color-bg").value = t.bg;
+    document.getElementById("personalize-color-text").value = t.text;
+    document.getElementById("personalize-bubble-style").value = t.bubble;
+    document.getElementById("personalize-font-select").value = t.font;
+    document.getElementById("popup-personalize").classList.remove("hidden");
+}
+
+function closePersonalizePopup() {
+    document.getElementById("popup-personalize").classList.add("hidden");
+}
+
+async function saveThemeFromPersonalize() {
+    appData.theme = {
+        primary: document.getElementById("personalize-color-theme").value,
+        bg: document.getElementById("personalize-color-bg").value,
+        text: document.getElementById("personalize-color-text").value,
+        bubble: document.getElementById("personalize-bubble-style").value,
+        font: document.getElementById("personalize-font-select").value
+    }
+    await dbClear("theme");
+    await dbAdd("theme", appData.theme);
+    applyTheme();
+    alert("主题保存成功");
+}
+
+// ---------- 系统设置弹窗 ----------
+function openSettingsPopup() {
+    const t = appData.theme;
+    document.getElementById("setting-color-theme").value = t.primary;
+    document.getElementById("setting-color-bg").value = t.bg;
+    document.getElementById("setting-color-text").value = t.text;
+    document.getElementById("setting-bubble-style").value = t.bubble;
+    document.getElementById("setting-font-select").value = t.font;
+    document.getElementById("popup-settings").classList.remove("hidden");
+    bindSettingsPopupEvents();
+}
+
+function closeSettingsPopup() {
+    document.getElementById("popup-settings").classList.add("hidden");
+}
+
+function bindSettingsPopupEvents() {
+    document.getElementById("setting-import-data").onchange = async e => {
+        const f = e.target.files[0];
+        const r = new FileReader();
+        r.onload = async ev => {
+            try {
+                const data = JSON.parse(ev.target.result);
+                await Promise.all(storeNames.map(s => dbClear(s)));
+                await dbAdd("userInfo", data.userInfo);
+                for (let c of data.wordCards) await dbAdd("wordCards", c);
+                for (let c of data.contacts) await dbAdd("contacts", c);
+                for (let s of data.sessions) await dbAdd("sessions", s);
+                for (let m of data.messages) await dbAdd("messages", m);
+                await dbAdd("theme", data.theme);
+                alert("导入成功，页面刷新");
+                location.reload();
+            } catch (err) {
+                alert("文件损坏，导入失败");
+            }
+        }
+        r.readAsText(f);
+    }
+}
+
+async function saveThemeFromSettings() {
+    appData.theme = {
+        primary: document.getElementById("setting-color-theme").value,
+        bg: document.getElementById("setting-color-bg").value,
+        text: document.getElementById("setting-color-text").value,
+        bubble: document.getElementById("setting-bubble-style").value,
+        font: document.getElementById("setting-font-select").value
+    }
+    await dbClear("theme");
+    await dbAdd("theme", appData.theme);
+    applyTheme();
+    alert("主题保存成功");
+}
+
+// ===================== 数据导出 =====================
+async function exportAllData() {
+    const obj = {
+        userInfo: appData.userInfo,
+        wordCards: appData.wordCards,
+        contacts: appData.contacts,
+        sessions: appData.sessions,
+        messages: appData.messages,
+        theme: appData.theme,
+        time: new Date().toLocaleString()
+    }
+    const blob = new Blob([JSON.stringify(obj, null, 2)], {type: "application/json"});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `个人聊天备份_${Date.now()}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+}
+
+// ===================== 联系人页面 =====================
+function renderContactListPage() {
+    const wrap = document.getElementById("page-contacts");
+    const defaultAvatar = document.getElementById("top-header-avatar").src;
+    let html = `<div class="space-y-3 pb-6">`;
+    if (appData.contacts.length === 0) {
+        html += `<div class="text-center text-gray-400 py-12">暂无联系人，点击右上角菜单新建联系人</div>`;
+    }
+    appData.contacts.forEach(ct => {
+        html += `
+        <div onclick="openContactDetail(${ct.id})" class="bg-white rounded-xl p-3 shadow flex items-center gap-3 active:bg-gray-100">
+            <img src="${ct.avatar || defaultAvatar}" class="w-12 h-12 rounded-full object-cover">
+            <div class="flex-1">
+                <div class="font-medium">${ct.name}</div>
+                <div class="text-xs text-gray-400">回复延时 ${ct.minDelay} ~ ${ct.maxDelay} 秒</div>
+            </div>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#aaa" stroke-width="1.5">
+                <path d="M9 18l6-6-6-6"></path>
+            </svg>
+        </div>
+        `;
+    })
+    html += `</div>`;
+    wrap.innerHTML = html;
+}
+
+// 新建联系人弹窗
+function openAddContactPopup() {
+    tempContactAvatar = "";
+    document.getElementById("input-new-contact-name").value = "";
+    document.getElementById("contact-min-delay").value = 2;
+    document.getElementById("contact-max-delay").value = 30;
+    document.getElementById("contact-auto-reply").checked = true;
+    document.getElementById("contact-read-no-reply").checked = false;
+    document.getElementById("contact-auto-active").checked = false;
+    document.getElementById("new-active-time-wrap").classList.add("hidden");
+    document.getElementById("contact-active-min").value = 30;
+    document.getElementById("contact-active-max").value = 120;
+    document.getElementById("new-contact-avatar").src = document.getElementById("top-header-avatar").src;
+    
+    // 渲染可用字卡组
+    renderGroupCheckboxes("new-contact-group-select");
+    
+    document.getElementById("popup-add-contact").classList.remove("hidden");
+    document.getElementById("top-dropdown-menu").classList.add("hidden");
+}
+
+function renderGroupCheckboxes(containerId) {
+    const wrap = document.getElementById(containerId);
+    const groups = [...new Set(appData.wordCards.filter(c => c.type === 'text').map(c => c.group))];
+    if (!groups.includes("默认分组")) groups.unshift("默认分组");
+    wrap.innerHTML = "";
+    groups.forEach(g => {
+        wrap.innerHTML += `
+        <label class="flex items-center gap-2 text-sm">
+            <input type="checkbox" value="${g}" class="group-checkbox">
+            ${g}
+        </label>
+        `;
+    });
+}
+
+function toggleActiveTimeWrap(type) {
+    const wrap = document.getElementById(`${type}-active-time-wrap`);
+    const checkbox = document.getElementById(`${type === 'new' ? 'contact' : 'detail'}-auto-active`);
+    if (checkbox.checked) {
+        wrap.classList.remove("hidden");
+    } else {
+        wrap.classList.add("hidden");
+    }
+}
+
+function closeAddContactPopup() {
+    document.getElementById("popup-add-contact").classList.add("hidden");
+}
+document.getElementById("upload-new-contact-avatar").onchange = e => {
+    const f = e.target.files[0];
+    const r = new FileReader();
+    r.onload = ev => {
+        tempContactAvatar = ev.target.result;
+        document.getElementById("new-contact-avatar").src = ev.target.result;
+    }
+    r.readAsDataURL(f);
+}
+
+async function saveNewContact() {
+    const name = document.getElementById("input-new-contact-name").value.trim();
+    const min = Number(document.getElementById("contact-min-delay").value);
+    const max = Number(document.getElementById("contact-max-delay").value);
+    const autoReply = document.getElementById("contact-auto-reply").checked;
+    const readNoReply = document.getElementById("contact-read-no-reply").checked;
+    const autoActive = document.getElementById("contact-auto-active").checked;
+    const activeMin = Number(document.getElementById("contact-active-min").value);
+    const activeMax = Number(document.getElementById("contact-active-max").value);
+    const chatBg = document.getElementById("new-contact-chat-bg").value;
+    
+    // 获取选中的分组
+    const checkedGroups = Array.from(document.querySelectorAll("#new-contact-group-select .group-checkbox:checked")).map(el => el.value);
+
+    if (!name) return alert("请填写联系人名称");
+    if (min < 2 || max > 120 || min >= max) return alert("延时范围必须在 2~120 秒之间，且最小值小于最大值");
+    if (autoActive && (activeMin < 30 || activeMax > 120 || activeMin >= activeMax)) {
+        return alert("主动消息间隔必须在 30~120 分钟之间，且最小值小于最大值");
+    }
+
+    const newCt = {
+        name,
+        avatar: tempContactAvatar,
+        minDelay: min,
+        maxDelay: max,
+        autoReplyEnabled: autoReply,
+        readNoReply: readNoReply,
+        autoActive: autoActive,
+        activeMin: activeMin,
+        activeMax: activeMax,
+        chatBg: chatBg,
+        useGroups: checkedGroups
+    };
+    await dbAdd("contacts", newCt);
+    appData.contacts = await dbGetAll("contacts");
+    appData.contacts = appData.contacts.map(ct => ({
+        autoReplyEnabled: true,
+        autoActive: false,
+        activeMin: 30,
+        activeMax: 120,
+        readNoReply: false,
+        useGroups: [],
+        ...ct
+    }));
+    closeAddContactPopup();
+    renderContactListPage();
+}
+
+// 联系人详情弹窗
+async function openContactDetail(cid) {
+    const ct = appData.contacts.find(x => x.id === cid);
+    const defaultAvatar = document.getElementById("top-header-avatar").src;
+    document.getElementById("current-edit-contact-id").value = cid;
+    tempDetailAvatar = ct.avatar || "";
+    document.getElementById("detail-contact-avatar").src = tempDetailAvatar || defaultAvatar;
+    document.getElementById("input-detail-name").value = ct.name;
+    document.getElementById("detail-min-delay").value = ct.minDelay;
+    document.getElementById("detail-max-delay").value = ct.maxDelay;
+    document.getElementById("detail-auto-reply").checked = ct.autoReplyEnabled;
+    document.getElementById("detail-read-no-reply").checked = ct.readNoReply;
+    document.getElementById("detail-auto-active").checked = ct.autoActive;
+    document.getElementById("detail-chat-bg").value = ct.chatBg || "#f3f4f6";
+
+    if (ct.autoActive) {
+        document.getElementById("detail-active-time-wrap").classList.remove("hidden");
+    } else {
+        document.getElementById("detail-active-time-wrap").classList.add("hidden");
+    }
+    document.getElementById("detail-active-min").value = ct.activeMin;
+    document.getElementById("detail-active-max").value = ct.activeMax;
+
+    // 渲染可用字卡组并回显
+    renderGroupCheckboxes("detail-group-select-wrap");
+    const checkboxes = document.querySelectorAll("#detail-group-select-wrap .group-checkbox");
+    checkboxes.forEach(cb => {
+        if (ct.useGroups.includes(cb.value)) cb.checked = true;
+    });
+
+    document.getElementById("popup-contact-detail").classList.remove("hidden");
+}
+function closeContactDetailPopup() {
+    document.getElementById("popup-contact-detail").classList.add("hidden");
+}
+document.getElementById("upload-detail-avatar").onchange = e => {
+    const f = e.target.files[0];
+    const r = new FileReader();
+    r.onload = ev => {
+        tempDetailAvatar = ev.target.result;
+        document.getElementById("detail-contact-avatar").src = ev.target.result;
+    }
+    r.readAsDataURL(f);
+}
+async function saveContactDetail() {
+    const cid = Number(document.getElementById("current-edit-contact-id").value);
+    const ct = appData.contacts.find(x => x.id === cid);
+    const name = document.getElementById("input-detail-name").value.trim();
+    const min = Number(document.getElementById("detail-min-delay").value);
+    const max = Number(document.getElementById("detail-max-delay").value);
+    const bg = document.getElementById("detail-chat-bg").value;
+    const autoReply = document.getElementById("detail-auto-reply").checked;
+    const readNoReply = document.getElementById("detail-read-no-reply").checked;
+    const autoActive = document.getElementById("detail-auto-active").checked;
+    const activeMin = Number(document.getElementById("detail-active-min").value);
+    const activeMax = Number(document.getElementById("detail-active-max").value);
+    
+    const checkedGroups = Array.from(document.querySelectorAll("#detail-group-select-wrap .group-checkbox:checked")).map(el => el.value);
+
+    if (!name) return alert("请填写名称");
+    if (min < 2 || max > 120 || min >= max) return alert("延时范围必须在 2~120 秒之间，且最小值小于最大值");
+    if (autoActive && (activeMin < 30 || activeMax > 120 || activeMin >= activeMax)) {
+        return alert("主动消息间隔必须在 30~120 分钟之间，且最小值小于最大值");
+    }
+
+    ct.name = name;
+    ct.avatar = tempDetailAvatar;
+    ct.minDelay = min;
+    ct.maxDelay = max;
+    ct.autoReplyEnabled = autoReply;
+    ct.readNoReply = readNoReply;
+    ct.autoActive = autoActive;
+    ct.activeMin = activeMin;
+    ct.activeMax = activeMax;
+    ct.chatBg = bg;
+    ct.useGroups = checkedGroups;
+    await dbPut("contacts", ct);
+    appData.contacts = await dbGetAll("contacts");
+    appData.contacts = appData.contacts.map(c => ({
+        autoReplyEnabled: true,
+        autoActive: false,
+        activeMin: 30,
+        activeMax: 120,
+        readNoReply: false,
+        useGroups: [],
+        ...c
+    }));
+    closeContactDetailPopup();
+    renderContactListPage();
+}
+async function deleteThisContact() {
+    const cid = Number(document.getElementById("current-edit-contact-id").value);
+    if (!confirm("确定删除该联系人？")) return;
+    await dbDel("contacts", cid);
+    appData.contacts = await dbGetAll("contacts");
+    appData.contacts = appData.contacts.map(c => ({
+        autoReplyEnabled: true,
+        autoActive: false,
+        activeMin: 30,
+        activeMax: 120,
+        readNoReply: false,
+        useGroups: [],
+        ...c
+    }));
+    closeContactDetailPopup();
+    renderContactListPage();
+}
+async function startChatWithContact() {
+    const cid = Number(document.getElementById("current-edit-contact-id").value);
+    let targetSession = appData.sessions.find(s => !s.isGroup && s.targetId === cid);
+    if (!targetSession) {
+        const newSes = {isGroup: false, targetId: cid, memberIds: [], isTop: false};
+        const sid = await dbAdd("sessions", newSes);
+        appData.sessions = await dbGetAll("sessions");
+        targetSession = appData.sessions.find(s => s.id === sid);
+    }
+    closeContactDetailPopup();
+    openSession(targetSession.id);
+}
+
+// ===================== 会话列表页面 =====================
+function renderSessionListPage() {
+    const wrap = document.getElementById("page-chat-list");
+    const defaultAvatar = document.getElementById("top-header-avatar").src;
+    let html = `<div class="space-y-3 pb-6">`;
+    let privateSessions = appData.sessions.filter(s => !s.isGroup);
+    privateSessions.sort((a,b)=>{
+        if(a.isTop && !b.isTop) return -1;
+        if(!a.isTop && b.isTop) return 1;
+        return 0;
+    });
+    if (privateSessions.length === 0) {
+        html += `<div class="text-center text-gray-400 py-12">暂无会话，添加联系人后发起聊天即可</div>`;
+    }
+    privateSessions.forEach(ses => {
+        const ct = appData.contacts.find(c => c.id === ses.targetId);
+        const title = ct ? ct.name : "已删除联系人";
+        const sessionMsgs = appData.messages.filter(m => m.sessionId === ses.id);
+        let lastMsgText = "暂无消息";
+        if (sessionMsgs.length > 0) {
+            const lastMsg = sessionMsgs.sort((a,b) => b.time - a.time)[0];
+            if(lastMsg.type === "text"){
+                lastMsgText = lastMsg.content.length > 18 ? lastMsg.content.slice(0,18) + "..." : lastMsg.content;
+            }else{
+                lastMsgText = "[图片消息]";
+            }
+        }
+        const iconHtml = `<img src="${ct?.avatar || defaultAvatar}" class="w-12 h-12 rounded-md object-cover">`;
+        const menuIcon = `
+        <div class="grid grid-cols-2 gap-1 w-6 h-6 cursor-pointer shrink-0" onclick="openSessionMenu(event, ${ses.id})">
+            <div class="border border-primary rounded-sm"></div>
+            <div class="border border-primary rounded-sm"></div>
+            <div class="border border-primary rounded-sm"></div>
+            <div class="border border-primary rounded-sm"></div>
+        </div>
+        `;
+        const topTag = ses.isTop ? '<span class="text-xs text-primary ml-2">置顶</span>' : '';
+        html += `
+        <div class="session-item bg-white rounded-xl p-3 shadow flex items-center gap-3 active:bg-gray-100" onclick="openSession(${ses.id})">
+            ${iconHtml}
+            <div class="flex-1 min-w-0">
+                <div class="font-medium text-gray-800 truncate">${title}${topTag}</div>
+                <div class="text-sm text-gray-500 truncate mt-0.5">${lastMsgText}</div>
+            </div>
+            ${menuIcon}
+        </div>
+        `;
+    })
+    html += `</div>`;
+    wrap.innerHTML = html;
+}
+
+// ===================== 聊天窗口 =====================
+async function openSession(sid) {
+    currentSession = appData.sessions.find(s => s.id === sid);
+    document.querySelectorAll("main > div[id^='page-']").forEach(el => el.classList.add("hidden"));
+    const chatWin = document.getElementById("page-chat-window");
+    chatWin.classList.remove("hidden");
+    chatWin.innerHTML = "";
+    const defaultAvatar = document.getElementById("top-header-avatar").src;
+    const ct = appData.contacts.find(c => c.id === currentSession.targetId);
+    const chatBg = ct.chatBg || appData.theme.bg;
+    
+    // 顶部栏：左返回，中间标题，右正在输入
+    const headerHtml = `
+    <div class="h-14 bg-white shadow flex items-center px-4 shrink-0 relative">
+        <button onclick="switchPage('chat-list')" class="absolute left-4">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#333" stroke-width="1.8"><path d="M19 12H5M12 19l-7-7 7-7"></path></svg>
+        </button>
+        <div class="flex-1 text-center font-medium">${ct.name}</div>
+        <span id="typing-tip" class="absolute right-4 text-xs text-gray-400 hidden">正在输入中...</span>
+    </div>
+    `;
+
+    chatWin.innerHTML = `
+        ${headerHtml}
+        <div class="flex-1 overflow-y-auto p-4 space-y-3 scrollbar-hide" id="chat-message-box" style="background:${chatBg}"></div>
+        
+        <!-- 加号菜单 -->
+        <div id="chat-plus-menu" class="chat-plus-menu absolute bottom-20 left-4 bg-white shadow-lg rounded-lg py-2 hidden z-40 w-32">
+            <button onclick="toggleChatCardPanel();document.getElementById('chat-plus-menu').classList.add('hidden')" class="w-full text-left px-4 py-2 text-sm hover:bg-gray-50 flex items-center gap-2">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#555" stroke-width="1.5"><path d="M4 7h16M4 12h16M4 17h10"></path></svg>
+                字卡/表情
+            </button>
+        </div>
+
+        <div class="bg-white p-3 border-t shrink-0 flex items-end gap-2">
+            <button id="chat-plus-btn" onclick="togglePlusMenu()" class="shrink-0 p-2">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#666" stroke-width="1.8" stroke-linecap="round">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <path d="M12 8v8M8 12h8"></path>
+                </svg>
+            </button>
+            <textarea id="chat-input" class="flex-1 border rounded-lg p-2 resize-none h-12" placeholder="输入消息..."></textarea>
+            <button onclick="sendMessage()" class="bg-primary text-white px-4 rounded-lg h-12 shrink-0">发送</button>
+        </div>
+    `;
+    renderChatMessages();
+    startActiveMessageTimer(ct);
+}
+
+function togglePlusMenu() {
+    const menu = document.getElementById("chat-plus-menu");
+    menu.classList.toggle("hidden");
+}
+
+// 启动主动消息定时器
+function startActiveMessageTimer(contact) {
+    if (activeMessageTimer) {
+        clearTimeout(activeMessageTimer);
+        activeMessageTimer = null;
+    }
+    if (!contact.autoActive) return;
+
+    const minMs = contact.activeMin * 60 * 1000;
+    const maxMs = contact.activeMax * 60 * 1000;
+    const delay = Math.floor(Math.random() * (maxMs - minMs)) + minMs;
+
+    activeMessageTimer = setTimeout(async () => {
+        if (!currentSession) return;
+        let usableCards = getContactUsableCards(contact);
+        if (usableCards.length === 0) return;
+
+        const item = usableCards[Math.floor(Math.random() * usableCards.length)];
+        await dbAdd("messages", {
+            sessionId: currentSession.id,
+            senderId: contact.id,
+            type: item.type,
+            content: item.content,
+            time: Date.now(),
+            read: false
+        });
+        appData.messages = await dbGetAll("messages");
+        renderChatMessages();
+        renderSessionListPage();
+        startActiveMessageTimer(contact);
+    }, delay);
+}
+
+function getContactUsableCards(contact) {
+    if (!contact.useGroups || contact.useGroups.length === 0) {
+        return appData.wordCards;
+    }
+    return appData.wordCards.filter(c => contact.useGroups.includes(c.group));
+}
+
+function toggleChatCardPanel() {
+    const panel = document.getElementById("card-panel");
+    panel.classList.toggle("hidden");
+    if (!panel.classList.contains("hidden")) {
+        panel.innerHTML = "";
+        appData.wordCards.forEach(item => {
+            const btn = document.createElement("button");
+            btn.className = "border rounded p-1 h-12 w-full flex items-center justify-center";
+            if (item.type === "text") btn.innerText = item.content.slice(0, 6);
+            else btn.innerHTML = `<img src="${item.content}" class="max-h-10">`;
+            btn.onclick = () => sendCardMsg(item);
+            panel.appendChild(btn);
+        })
+    }
+}
+
+// 渲染聊天消息（核心修改部分）
+function renderChatMessages() {
+    const box = document.getElementById("chat-message-box");
+    if (!box) return;
+    box.innerHTML = "";
+    const defaultAvatar = document.getElementById("top-header-avatar").src;
+    const ct = appData.contacts.find(c => c.id === currentSession.targetId);
+    const selfAvatar = appData.userInfo.avatar || defaultAvatar;
+    const otherAvatar = ct?.avatar || defaultAvatar;
+
+    const msgs = appData.messages.filter(m => m.sessionId === currentSession.id).sort((a, b) => a.time - b.time);
+    const bubbleR = appData.theme.bubble === "round" ? "rounded-2xl" : appData.theme.bubble === "sharp" ? "rounded-none" : "rounded-lg";
+    
+    msgs.forEach(msg => {
+        const div = document.createElement("div");
+        const isSelf = msg.senderId === "me";
+        // 我方右对齐，对方左对齐，头像底部对齐
+        div.className = `flex gap-2 items-end ${isSelf ? "justify-end" : "justify-start"}`;
+        
+        let contentHtml = msg.type === "text" ? msg.content : `<img src="${msg.content}" class="max-w-32">`;
+        const status = msg.read ? "已读" : "送达";
+        
+        if (isSelf) {
+            // 我方：气泡在左，头像在最右侧，整体靠右
+            div.innerHTML = `
+            <div class="flex flex-col items-end max-w-[75%]">
+                <div class="bg-primary text-white p-2 ${bubbleR} bubble-self">
+                    <div>${contentHtml}</div>
+                </div>
+                <div class="text-xs text-gray-400 mt-1">${status}</div>
+            </div>
+            <img src="${selfAvatar}" class="w-8 h-8 rounded-full object-cover shrink-0">
+            `;
+        } else {
+            // 对方：头像在最左侧，气泡在右，整体靠左
+            div.innerHTML = `
+            <img src="${otherAvatar}" class="w-8 h-8 rounded-full object-cover shrink-0">
+            <div class="flex flex-col items-start max-w-[75%]">
+                <div class="bg-gray-200 p-2 ${bubbleR} bubble-other">
+                    <div>${contentHtml}</div>
+                </div>
+                <div class="text-xs text-gray-400 mt-1">${status}</div>
+            </div>
+            `;
+        }
+        box.appendChild(div);
+    })
+    box.scrollTop = box.scrollHeight;
+}
+
+async function sendMessage() {
+    const input = document.getElementById("chat-input");
+    const txt = input.value.trim();
+    if (!txt) return;
+    await dbAdd("messages", {
+        sessionId: currentSession.id,
+        senderId: "me",
+        type: "text",
+        content: txt,
+        time: Date.now(),
+        read: true
+    });
+    appData.messages = await dbGetAll("messages");
+    input.value = "";
+    document.getElementById("card-panel").classList.add("hidden");
+    document.getElementById("chat-plus-menu").classList.add("hidden");
+    renderChatMessages();
+    renderSessionListPage();
+    triggerAutoReply();
+}
+
+async function sendCardMsg(item) {
+    await dbAdd("messages", {
+        sessionId: currentSession.id,
+        senderId: "me",
+        type: item.type,
+        content: item.content,
+        time: Date.now(),
+        read: true
+    });
+    appData.messages = await dbGetAll("messages");
+    document.getElementById("card-panel").classList.add("hidden");
+    document.getElementById("chat-plus-menu").classList.add("hidden");
+    renderChatMessages();
+    renderSessionListPage();
+    triggerAutoReply();
+}
+
+// 自动回复核心逻辑
+async function triggerAutoReply() {
+    const contact = appData.contacts.find(c => c.id === currentSession.targetId);
+    if (!contact || !contact.autoReplyEnabled) return;
+
+    const typingTip = document.getElementById("typing-tip");
+    
+    // 已读不回：只标记已读，不发送回复
+    if (contact.readNoReply) {
+        setTimeout(async () => {
+            const myMsgs = appData.messages.filter(m => m.sessionId === currentSession.id && m.senderId === "me" && !m.read);
+            for (let msg of myMsgs) {
+                msg.read = true;
+                await dbPut("messages", msg);
+            }
+            appData.messages = await dbGetAll("messages");
+            renderChatMessages();
+        }, 1000);
+        return;
+    }
+
+    if (typingTip) typingTip.classList.remove("hidden");
+    const minMs = contact.minDelay * 1000;
+    const maxMs = contact.maxDelay * 1000;
+    const delay = Math.floor(Math.random() * (maxMs - minMs)) + minMs;
+    
+    setTimeout(async () => {
+        if (typingTip) typingTip.classList.add("hidden");
+        let usableCards = getContactUsableCards(contact);
+        if (usableCards.length === 0) return;
+        
+        const pickCount = Math.floor(Math.random() * 3) + 1;
+        const selected = [];
+        for (let i = 0; i < pickCount; i++) {
+            selected.push(usableCards[Math.floor(Math.random() * usableCards.length)]);
+        }
+        for (let item of selected) {
+            await dbAdd("messages", {
+                sessionId: currentSession.id,
+                senderId: contact.id,
+                type: item.type,
+                content: item.content,
+                time: Date.now(),
+                read: false
+            });
+            appData.messages = await dbGetAll("messages");
+            renderChatMessages();
+            renderSessionListPage();
+            await new Promise(r => setTimeout(r, 600));
+        }
+        setTimeout(async () => {
+            const myMsgs = appData.messages.filter(m => m.sessionId === currentSession.id && m.senderId === "me" && !m.read);
+            for (let msg of myMsgs) {
+                msg.read = true;
+                await dbPut("messages", msg);
+            }
+            appData.messages = await dbGetAll("messages");
+            renderChatMessages();
+        }, 1000);
+    }, delay);
+}
+
+// 页面加载初始化
+window.onload = async () => {
+    await loadAllData();
+}
+</script>
+</body>
+</html>
